@@ -59,6 +59,8 @@ namespace tmkoc.butterfly
         [SerializeField] private Sprite dryLeafSprite;
         [SerializeField] private Sprite freshLeafSprite;
         [SerializeField, Range(0.1f, 1f)] private float dryLeafScale = 0.7f;
+        [Tooltip("Multiplied onto green branch leaves: a deeper, cooler green so the lime caterpillar and the background bushes don't blend into them. Dry leaves stay untinted.")]
+        [SerializeField] private Color freshLeafTint = new Color(0.5f, 0.76f, 0.64f, 1f);
 
         [Header("Zoom")]
         [SerializeField] private float sidePadding = 20f;
@@ -148,7 +150,10 @@ namespace tmkoc.butterfly
         private Vector2 treeInPos, bushInPos;
         private Vector3 treeInScale = Vector3.one, bushInScale = Vector3.one;
         private Tween zoomTween;
-        private Rect branchFocus;  // tree-local
+        // tree-local. Levels 1-2 only frame the branch and the leaves already on it (bigger zoom); level 3 also frames the
+        // twig-tip leaves it grows during play.
+        private Rect branchFocusAll, branchFocusEarly;
+        private Rect branchFocus => stage == LifeStage.Chrysalis ? branchFocusAll : branchFocusEarly;
         private bool focusReady;
 
         private RectTransform BigLeaf => branchLeaves != null && eggLeafIndex >= 0 && eggLeafIndex < branchLeaves.Length ? branchLeaves[eggLeafIndex] : null;
@@ -189,6 +194,7 @@ namespace tmkoc.butterfly
                 {
                     leafScales[i] = branchLeaves[i] != null ? branchLeaves[i].localScale : Vector3.one;
                     leafImages[i] = branchLeaves[i] != null ? branchLeaves[i].GetComponent<Image>() : null;
+                    if (leafImages[i] != null) leafImages[i].color = freshLeafTint; // SetLeafHealth resets dry ones to white
                 }
             }
             if (caterpillar != null)
@@ -396,6 +402,7 @@ namespace tmkoc.butterfly
                 if (leaf == null) continue;
                 bool fresh = p >= k / (n + 1f);
                 var sp = fresh ? freshLeafSprite : dryLeafSprite;
+                if (img != null) img.color = fresh ? freshLeafTint : Color.white;
                 if (img != null && sp != null && img.sprite != sp)
                 {
                     bool turningGreen = fresh && img.sprite == dryLeafSprite;
@@ -426,20 +433,30 @@ namespace tmkoc.butterfly
                     xMin = Mathf.Min(xMin, l.x); xMax = Mathf.Max(xMax, l.x); yMin = Mathf.Min(yMin, l.y); yMax = Mathf.Max(yMax, l.y);
                 }
             }
-            Grow(branch);
-            if (branchLeaves != null)
+            void GrowLeaves(bool early)
+            {
+                if (branchLeaves == null) return;
                 for (int i = 0; i < branchLeaves.Length; i++)
                 {
                     var leaf = branchLeaves[i];
                     if (leaf == null) continue;
+                    // early = on the branch from the start (negative threshold); the others only sprout during level 3
+                    bool isEarly = branchLeafThresholds == null || i >= branchLeafThresholds.Length || branchLeafThresholds[i] < 0f;
+                    if (early && !isEarly) continue;
                     var keep = leaf.localScale;
                     leaf.localScale = leafScales != null && i < leafScales.Length ? leafScales[i] : Vector3.one;
                     Grow(leaf);
                     leaf.localScale = keep;
                 }
-            if (xMin > xMax) return;
+            }
+            Rect Margin() => Rect.MinMaxRect(xMin - branchFocusMargin, yMin - branchFocusMargin, xMax + branchFocusMargin, yMax + branchFocusMargin);
             // tree-local coordinates are measured from the pivot (bottom-left)
-            branchFocus = Rect.MinMaxRect(xMin - branchFocusMargin, yMin - branchFocusMargin, xMax + branchFocusMargin, yMax + branchFocusMargin);
+            Grow(branch);
+            GrowLeaves(true);
+            if (xMin > xMax) return;
+            branchFocusEarly = Margin();
+            GrowLeaves(false);
+            branchFocusAll = Margin();
             focusReady = true;
         }
 
@@ -613,6 +630,7 @@ namespace tmkoc.butterfly
                     if (butterfly != null) seq.Append(butterfly.DOAnchorPos(butterflyHome + new Vector2(260f, 160f), 1.4f).SetEase(Ease.InSine));
                     seq.AppendCallback(() => Show(butterfly, false));
                     seq.Append(DayNightCycle(1.6f));
+                    WaitForVoice(seq);
                     seq.AppendCallback(() => { SetCaption("The egg hatches into a caterpillar!"); Voice(SoundManager.GardenMoment.EggHatched); SeatCaterpillar(false); Show(caterpillar, true); if (caterpillar != null) caterpillar.localScale = Vector3.zero; });
                     if (egg != null) seq.Append(egg.DOScale(0f, 0.4f).SetEase(Ease.InBack));
                     if (caterpillar != null) seq.Join(caterpillar.DOScale(0.6f, 0.6f).SetEase(Ease.OutBack));
@@ -653,6 +671,7 @@ namespace tmkoc.butterfly
                         seq.AppendInterval(0.5f);
                     }
                     // slow and readable: the chrysalis rests and grows over the days, wiggles, then the butterfly hatches
+                    WaitForVoice(seq);
                     seq.AppendCallback(() => { SetCaption("Days pass as the chrysalis rests and grows."); Voice(SoundManager.GardenMoment.ChrysalisRests); });
                     if (chrysalis != null)
                     {
@@ -660,12 +679,14 @@ namespace tmkoc.butterfly
                         seq.Join(chrysalis.DOScale(1.2f, 2.4f).SetEase(Ease.InOutSine));
                         seq.Append(DayNightCycle(2.4f));
                         seq.Join(chrysalis.DOScale(1.4f, 2.4f).SetEase(Ease.InOutSine));
+                        WaitForVoice(seq);
                         seq.AppendCallback(() => { SetCaption("Something is moving inside!"); Voice(SoundManager.GardenMoment.ChrysalisMoving); });
                         seq.Append(chrysalis.DOPunchRotation(new Vector3(0f, 0f, 10f), 1.2f, 6, 0.4f));
                         seq.Append(chrysalis.DOPunchRotation(new Vector3(0f, 0f, 14f), 1.2f, 8, 0.4f));
                         seq.AppendInterval(0.3f);
                     }
                     else seq.Append(DayNightCycle(3f));
+                    WaitForVoice(seq);
                     seq.AppendCallback(() => { SetCaption("A beautiful butterfly emerges from the chrysalis!"); Voice(SoundManager.GardenMoment.ButterflyEmerges); Show(butterfly, true); if (butterfly != null && chrysalis != null) { butterfly.position = chrysalis.TransformPoint(chrysalis.rect.center); butterfly.localScale = Vector3.zero; } });
                     if (chrysalis != null) seq.Append(chrysalis.DOScale(0f, 1f).SetEase(Ease.InBack));
                     if (butterfly != null)
@@ -703,6 +724,7 @@ namespace tmkoc.butterfly
                     break;
             }
             // level end stays zoomed in; only the next level's start zooms (whole tree -> branch, in PlayIntro)
+            WaitForVoice(seq); // the outro line plays right after done(), so let the last garden line finish
             seq.AppendCallback(() => SetCaption(""));
             seq.AppendInterval(0.5f);
             seq.OnComplete(() => { StartIdle(); done?.Invoke(); });
@@ -785,7 +807,26 @@ namespace tmkoc.butterfly
 
         private static void Show(RectTransform r, bool on) { if (r != null) r.gameObject.SetActive(on); }
 
-        private static void Voice(SoundManager.GardenMoment moment) => GameManager.Instance?.SoundManager?.PlayGardenMoment(moment);
+        private float voiceEndsAt;
+
+        /// <summary>Narrates a garden moment and remembers when the clip ends (so the next line doesn't cut it off).</summary>
+        private void Voice(SoundManager.GardenMoment moment)
+        {
+            float len = GameManager.Instance?.SoundManager?.PlayGardenMoment(moment) ?? -1f;
+            voiceEndsAt = len > 0f ? Time.time + len : 0f;
+        }
+
+        /// <summary>Holds the sequence here until the current garden voice line has finished (no-op when there is no clip).</summary>
+        private void WaitForVoice(Sequence seq)
+        {
+            seq.AppendCallback(() =>
+            {
+                float wait = voiceEndsAt - Time.time;
+                if (wait <= 0.05f) return;
+                seq.Pause();
+                DOVirtual.DelayedCall(wait, () => { if (seq.IsActive()) seq.Play(); });
+            });
+        }
 
         private void OnDisable() { KillTweens(); zoomTween?.Kill(); }
     }

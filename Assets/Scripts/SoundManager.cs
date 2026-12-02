@@ -37,17 +37,53 @@ namespace tmkoc.butterfly
         }
         public void StopBGM() { if (bgmSource != null) bgmSource.Stop(); }
 
+        /// <summary>
+        /// Plays one clip of this type. A type may have several sfxData entries (e.g. 3 "correct" sounds):
+        /// one is picked at random, never the same one twice in a row, so repeated feedback doesn't sound mechanical.
+        /// </summary>
         public void PlaySFX(SfxType type)
         {
             if (sfxSource == null || sfxData == null) return;
-            foreach (var s in sfxData)
-            {
-                if (s.type == type && s.clip != null)
-                {
-                    sfxSource.PlayOneShot(s.clip, s.volume);
-                    return;
-                }
-            }
+            sfxMatches.Clear();
+            for (int i = 0; i < sfxData.Length; i++)
+                if (sfxData[i] != null && sfxData[i].type == type && sfxData[i].clip != null) sfxMatches.Add(i);
+            if (sfxMatches.Count == 0) return;
+            lastSfx.TryGetValue(type, out int last);
+            int pick = sfxMatches[Random.Range(0, sfxMatches.Count)];
+            if (sfxMatches.Count > 1 && pick == last)
+                pick = sfxMatches[(sfxMatches.IndexOf(pick) + 1 + Random.Range(0, sfxMatches.Count - 1)) % sfxMatches.Count];
+            lastSfx[type] = pick;
+            sfxSource.PlayOneShot(sfxData[pick].clip, sfxData[pick].volume);
+        }
+        private readonly System.Collections.Generic.List<int> sfxMatches = new System.Collections.Generic.List<int>();
+        private readonly System.Collections.Generic.Dictionary<SfxType, int> lastSfx = new System.Collections.Generic.Dictionary<SfxType, int>();
+
+        [Header("Voice throttling (repeated feedback)")]
+        [Tooltip("Goal delivered: the praise line plays on the first goal, then only every Nth goal and never within the cooldown.")]
+        [SerializeField, Min(1)] private int goalVoiceEvery = 3;
+        [SerializeField] private float goalVoiceCooldown = 12f;
+        [Tooltip("Wrong move: the 'find two that match' line plays on the first mistake, then only every Nth mistake and never within the cooldown.")]
+        [SerializeField, Min(1)] private int wrongVoiceEvery = 3;
+        [SerializeField] private float wrongVoiceCooldown = 10f;
+        private int goalCount, wrongCount;
+        private float lastGoalVoice = -100f, lastWrongVoice = -100f;
+
+        /// <summary>Praise line, throttled: SFX carry every delivery, the voice only some of them.</summary>
+        public float PlayGoalDeliveredThrottled()
+        {
+            bool due = goalCount++ % goalVoiceEvery == 0 && Time.time - lastGoalVoice >= goalVoiceCooldown;
+            if (!due) return -1f;
+            lastGoalVoice = Time.time;
+            return PlayGoalDelivered();
+        }
+
+        /// <summary>Wrong-move hint line, throttled the same way.</summary>
+        public float PlayWrongMoveThrottled()
+        {
+            bool due = wrongCount++ % wrongVoiceEvery == 0 && Time.time - lastWrongVoice >= wrongVoiceCooldown;
+            if (!due) return -1f;
+            lastWrongVoice = Time.time;
+            return PlayWrongMove();
         }
 
         public float PlayStorySlide(int slideIndex) => PlayKey(audioMapper.storySlides, slideIndex);

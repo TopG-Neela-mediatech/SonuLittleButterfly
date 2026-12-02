@@ -11,8 +11,12 @@ namespace tmkoc.butterfly
     /// The merge grid. Rules mirror the HTML prototype:
     /// - tap an item to select it, tap a matching neighbour to merge, or drag it onto a neighbour;
     /// - an item can move to ANY empty cell (tap item then tap empty cell, or drag);
-    /// - two equal tiers merge only when the cells are orthogonally adjacent; tier 4 never merges further.
-    /// The board never spawns extra items: exactly enough tier-1 items for the level goals are placed.
+    /// - two equal tiers merge only when the cells are orthogonally adjacent (mergeRule); tier 4 never merges further;
+    /// - dragging an item over a matching neighbour merges at once, without waiting for the drop;
+    /// - correct items spawn as pairs on neighbouring cells.
+    /// Exactly enough tier-1 (correct) items for the level goals are placed; every other cell holds a wrong item
+    /// (theme.distractorSprites, stored as a negative tier) that never merges. Each cell a merge frees up gets a new wrong item,
+    /// so the grid stays full. Items carry no numbers: players match them by picture.
     /// </summary>
     public enum MergeRule { Anywhere, OrthogonalNeighbours, NeighboursIncludingDiagonal }
 
@@ -31,7 +35,10 @@ namespace tmkoc.butterfly
         [SerializeField] private float padding = 18f;
         [SerializeField, Range(0.6f, 1f)] private float itemFill = 0.86f;
         [Tooltip("Anywhere: any two matching items merge regardless of position. Otherwise they must be neighbours.")]
-        [SerializeField] private MergeRule mergeRule = MergeRule.Anywhere;
+        [SerializeField] private MergeRule mergeRule = MergeRule.OrthogonalNeighbours;
+        [Tooltip("Fill the cells the correct items don't use with wrong items, and pop a new wrong item into every cell a merge frees up.")]
+        [SerializeField] private bool fillWithDistractors = true;
+        [SerializeField] private float refillDelay = 0.25f;
 
         [Header("Feedback")]
         [SerializeField] private float moveDuration = 0.18f;
@@ -71,6 +78,8 @@ namespace tmkoc.butterfly
         private int dragOriginalSibling;
         private Vector2 pressScreenPos;
 
+        private void OnDestroy() => KillRefills();
+
         private void Awake()
         {
             canvas = GetComponentInParent<Canvas>();
@@ -106,6 +115,103 @@ namespace tmkoc.butterfly
             if (index < 0 || index >= tiles.Length) return;
             tiles[index] = 0;
             if (items.TryGetValue(index, out var v)) { ReleaseView(v); items.Remove(index); }
+            RefillCell(index, refillDelay);
+        }
+
+        // ------------------------------------------------------------------ wrong items
+        private readonly List<Tween> refills = new List<Tween>();
+
+        private static bool IsDistractor(int tier) => tier < 0;
+        private static bool CanMerge(int tier) => tier > 0 && tier < 4;
+
+        /// <summary>A random wrong item (negative tier), or 0 when the theme has none.</summary>
+        private int RandomDistractor()
+        {
+            int n = theme != null && theme.distractorSprites != null ? theme.distractorSprites.Length : 0;
+            if (!fillWithDistractors || n == 0) return 0;
+            return -(UnityEngine.Random.Range(0, n) + 1);
+        }
+
+        /// <summary>After a short delay, pops a new wrong item into the cell if it is still empty.</summary>
+        private void RefillCell(int index, float delay)
+        {
+            if (!fillWithDistractors) return;
+            refills.Add(DOVirtual.DelayedCall(delay, () =>
+            {
+                if (index < 0 || index >= tiles.Length || index >= cells.Count) return;
+                if (tiles[index] == 0)
+                {
+                    int d = RandomDistractor();
+                    if (d != 0) SetTileAnimated(index, d);
+                }
+                EnsureSolvable();
+            }, false));
+        }
+
+        /// <summary>Puts a new item (or a wrong item) into a cell with a pop, replacing whatever view was there.</summary>
+        private void SetTileAnimated(int index, int tier)
+        {
+            if (items.TryGetValue(index, out var old)) { ReleaseView(old); items.Remove(index); }
+            tiles[index] = tier;
+            if (tier == 0) return;
+            var view = CreateItemView(index, tier);
+            view.transform.DOKill();
+            view.transform.localScale = Vector3.zero;
+            view.transform.DOScale(1f, 0.35f).SetEase(Ease.OutBack);
+            UiFx.Instance?.Play(FxType.Puff, cells[index].Rect.position);
+        }
+
+        /// <summary>
+        /// Deadlock guard. Merging across two pairs (A1 A2+B1 B2) can strand items that have no matching neighbour.
+        /// For every item type with 2+ left on the board but no neighbouring pair, a matching item is spawned next to one
+        /// of them and another one of that type becomes a wrong item, so the count stays the same and a merge is always possible.
+        /// </summary>
+        private void EnsureSolvable()
+        {
+            if (cells.Count != tiles.Length) return;
+            // never swap the item under the player's finger: check again a moment later
+            if (dragItem != null) { refills.Add(DOVirtual.DelayedCall(0.3f, EnsureSolvable, false)); return; }
+            var seen = new HashSet<int>();
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                int t = tiles[i];
+                if (!CanMerge(t) || !seen.Add(t)) continue;
+                var same = new List<int>();
+                for (int j = 0; j < tiles.Length; j++) if (tiles[j] == t) same.Add(j);
+                if (same.Count < 2 || HasNeighbourPair(same)) continue;
+                // keep the item that has a free (empty or wrong) neighbour; spawn its partner there; another one turns wrong
+                foreach (int keep in same)
+                {
+                    int spot = -1;
+                    var free = new List<int>();
+                    for (int n = 0; n < tiles.Length; n++) if (tiles[n] <= 0 && IsAdjacent(keep, n)) free.Add(n);
+                    if (free.Count == 0) continue;
+                    spot = free[UnityEngine.Random.Range(0, free.Count)];
+                    int give = -1;
+                    foreach (int s in same) if (s != keep) { give = s; break; }
+                    if (give < 0) break;
+                    int wrong = RandomDistractor();
+                    if (selected == give || selected == spot) { selected = -1; RefreshSelection(); }
+                    SetTileAnimated(spot, t);
+                    SetTileAnimated(give, wrong);
+                    if (wrong == 0) RefillCell(give, refillDelay);
+                    break;
+                }
+            }
+        }
+
+        private bool HasNeighbourPair(List<int> cellsOfType)
+        {
+            for (int x = 0; x < cellsOfType.Count; x++)
+                for (int y = x + 1; y < cellsOfType.Count; y++)
+                    if (IsAdjacent(cellsOfType[x], cellsOfType[y])) return true;
+            return false;
+        }
+
+        private void KillRefills()
+        {
+            foreach (var t in refills) t?.Kill();
+            refills.Clear();
         }
 
         /// <summary>First pair of adjacent equal-tier cells, for the tutorial hand. Returns false if none.</summary>
@@ -113,14 +219,14 @@ namespace tmkoc.butterfly
         {
             for (int i = 0; i < tiles.Length; i++)
             {
-                if (tiles[i] == 0 || tiles[i] >= 4) continue;
+                if (!CanMerge(tiles[i])) continue;
                 for (int j = i + 1; j < tiles.Length; j++)
                     if (tiles[j] == tiles[i] && IsAdjacent(i, j)) { a = i; b = j; return true; }
             }
             // No adjacent pair: suggest moving an item next to its match.
             for (int i = 0; i < tiles.Length; i++)
             {
-                if (tiles[i] == 0) continue;
+                if (!CanMerge(tiles[i])) continue;
                 for (int j = i + 1; j < tiles.Length; j++)
                 {
                     if (tiles[j] != tiles[i]) continue;
@@ -151,6 +257,7 @@ namespace tmkoc.butterfly
         // ------------------------------------------------------------------ setup helpers
         private void ClearBoard()
         {
+            KillRefills();
             foreach (var kv in items) if (kv.Value != null) ReleaseView(kv.Value);
             items.Clear();
             if (dragItem != null) { ReleaseView(dragItem); dragItem = null; }
@@ -198,12 +305,36 @@ namespace tmkoc.butterfly
         {
             var empty = new List<int>();
             for (int i = 0; i < tiles.Length; i++) empty.Add(i);
-            for (int n = 0; n < count && empty.Count > 0; n++)
+            // correct items spawn as pairs on neighbouring cells, so every pair can be merged where it stands
+            var neighbours = new List<int>();
+            for (int n = 0; n < count && empty.Count > 0; )
             {
-                int pick = UnityEngine.Random.Range(0, empty.Count);
-                tiles[empty[pick]] = 1;
-                empty.RemoveAt(pick);
+                bool placedPair = false;
+                if (count - n >= 2)
+                {
+                    // random empty cell that still has an empty neighbour; try them in random order
+                    var order = new List<int>(empty);
+                    for (int k = order.Count - 1; k > 0; k--) { int r = UnityEngine.Random.Range(0, k + 1); (order[k], order[r]) = (order[r], order[k]); }
+                    foreach (int a in order)
+                    {
+                        neighbours.Clear();
+                        foreach (int b in empty) if (IsAdjacent(a, b)) neighbours.Add(b);
+                        if (neighbours.Count == 0) continue;
+                        int pick = neighbours[UnityEngine.Random.Range(0, neighbours.Count)];
+                        tiles[a] = 1; tiles[pick] = 1;
+                        empty.Remove(a); empty.Remove(pick);
+                        n += 2; placedPair = true;
+                        break;
+                    }
+                }
+                if (placedPair) continue;
+                // odd count or no free neighbouring cells left: place a single item anywhere
+                int one = UnityEngine.Random.Range(0, empty.Count);
+                tiles[empty[one]] = 1;
+                empty.RemoveAt(one);
+                n++;
             }
+            foreach (int i in empty) tiles[i] = RandomDistractor(); // the rest of the grid: wrong items
         }
 
         private Vector2 lastLayoutArea;
@@ -309,6 +440,7 @@ namespace tmkoc.butterfly
         // ------------------------------------------------------------------ input
         public void OnItemPointerDown(MergeItemView item, PointerEventData e)
         {
+            dragConsumed = false;
             if (Locked) return;
             pressScreenPos = e.position;
             OnPlayerInteracted?.Invoke();
@@ -331,6 +463,28 @@ namespace tmkoc.butterfly
         {
             if (dragItem != item) return;
             MoveDragItem(e);
+            if (Locked) return;
+            // auto-merge: as soon as the dragged item is over a matching neighbour, merge without waiting for the drop
+            int from = item.CellIndex;
+            int to = CellUnderPointer(e.position);
+            if (to < 0 || to == from || !IsAdjacent(from, to) || tiles[to] != tiles[from] || !CanMerge(tiles[from])) return;
+            var dropPos = item.transform.position;
+            ReturnDragItem(item);
+            dragConsumed = true; // the coming OnEndDrag must not act on this (now merged) view
+            TryAction(from, to, dropPos);
+        }
+
+        private bool dragConsumed;
+
+        /// <summary>Puts the dragged view back in its cell so RenderAll / TryAction can clean it up.</summary>
+        private void ReturnDragItem(MergeItemView item)
+        {
+            item.transform.SetParent(dragOriginalParent, false);
+            item.transform.SetSiblingIndex(dragOriginalSibling);
+            item.Rect.anchoredPosition = Vector2.zero;
+            item.transform.localScale = Vector3.one;
+            item.SetRaycast(true);
+            dragItem = null;
         }
 
         private void MoveDragItem(PointerEventData e)
@@ -343,6 +497,7 @@ namespace tmkoc.butterfly
 
         public void OnItemRelease(MergeItemView item, PointerEventData e, bool wasDrag)
         {
+            if (dragConsumed) { dragConsumed = false; return; } // already merged while dragging
             if (Locked && dragItem == null) return;
             int from = item.CellIndex;
             bool moved = wasDrag && Vector2.Distance(e.position, pressScreenPos) > 12f;
@@ -351,13 +506,7 @@ namespace tmkoc.butterfly
             if (dragItem == item)
             {
                 dropPos = item.transform.position;
-                // put the view back in its cell before resolving so RenderAll can clean it up
-                item.transform.SetParent(dragOriginalParent, false);
-                item.transform.SetSiblingIndex(dragOriginalSibling);
-                item.Rect.anchoredPosition = Vector2.zero;
-                item.transform.localScale = Vector3.one;
-                item.SetRaycast(true);
-                dragItem = null;
+                ReturnDragItem(item); // back in its cell before resolving so RenderAll can clean it up
             }
             if (Locked) { RenderAll(); return; }
 
@@ -434,7 +583,7 @@ namespace tmkoc.butterfly
                 OnMoved?.Invoke();
                 return;
             }
-            if (!IsAdjacent(a, b) || tiles[a] != tiles[b] || tiles[a] >= 4)
+            if (!IsAdjacent(a, b) || tiles[a] != tiles[b] || !CanMerge(tiles[a]) || IsDistractor(tiles[b]))
             {
                 selected = -1;
                 RenderAll();
@@ -471,6 +620,7 @@ namespace tmkoc.butterfly
                 if (flyer != null) ReleaseView(flyer);
                 PopMerged(merged, b);
             }
+            RefillCell(a, mergeFlyDuration + refillDelay); // the source cell is free now
             OnMerged?.Invoke(t, b);
         }
 

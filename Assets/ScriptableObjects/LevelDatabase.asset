@@ -28,6 +28,10 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 13536a94527e6b244bf494f9d7c4efa4, type: 3}
     - {fileID: 21300000, guid: 13536a94527e6b244bf494f9d7c4efa4, type: 3}
     tint: {r: 0.4627451, g: 0.8, b: 0.9098039, a: 1}
+    distractorSprites:
+    - {fileID: 21300000, guid: ab51e3bbd3ab95143a495cd74c821f02, type: 3}
+    - {fileID: 21300000, guid: 82d769ddb2b890146b5243b499ad9ad0, type: 3}
+    - {fileID: 21300000, guid: b57c4e9ff8d71414ca4bd458f1359c34, type: 3}
     stageEndStory: {fileID: 11400000, guid: af6072ae4de2c6540a02a28643202792, type: 2}
   - theme: 1
     stage: 1
@@ -44,6 +48,9 @@ MonoBehaviour:
     - {fileID: 21300000, guid: a402d63579de5e340aa54a9fbaa8d7e8, type: 3}
     - {fileID: 21300000, guid: d9266a72493d50449ae3ba65628e6b1c, type: 3}
     tint: {r: 0.5019608, g: 0.7882353, b: 0.47058824, a: 1}
+    distractorSprites:
+    - {fileID: 21300000, guid: b57c4e9ff8d71414ca4bd458f1359c34, type: 3}
+    - {fileID: 21300000, guid: 13536a94527e6b244bf494f9d7c4efa4, type: 3}
     stageEndStory: {fileID: 11400000, guid: bbe330a32cf843840a8f38d1a98f86d0, type: 2}
   - theme: 2
     stage: 2
@@ -60,6 +67,10 @@ MonoBehaviour:
     - {fileID: 21300000, guid: b57c4e9ff8d71414ca4bd458f1359c34, type: 3}
     - {fileID: 21300000, guid: b57c4e9ff8d71414ca4bd458f1359c34, type: 3}
     tint: {r: 0.7254902, g: 0.5294118, b: 0.3764706, a: 1}
+    distractorSprites:
+    - {fileID: 21300000, guid: ab51e3bbd3ab95143a495cd74c821f02, type: 3}
+    - {fileID: 21300000, guid: 82d769ddb2b890146b5243b499ad9ad0, type: 3}
+    - {fileID: 21300000, guid: 13536a94527e6b244bf494f9d7c4efa4, type: 3}
     stageEndStory: {fileID: 11400000, guid: 189b99dca2fd11544b02693f73199820, type: 2}
   - theme: 3
     stage: 3
@@ -76,6 +87,10 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 13536a94527e6b244bf494f9d7c4efa4, type: 3}
     - {fileID: 21300000, guid: 13536a94527e6b244bf494f9d7c4efa4, type: 3}
     tint: {r: 0.4627451, g: 0.8, b: 0.9098039, a: 1}
+    distractorSprites:
+    - {fileID: 21300000, guid: ab51e3bbd3ab95143a495cd74c821f02, type: 3}
+    - {fileID: 21300000, guid: 82d769ddb2b890146b5243b499ad9ad0, type: 3}
+    - {fileID: 21300000, guid: b57c4e9ff8d71414ca4bd458f1359c34, type: 3}
     stageEndStory: {fileID: 11400000, guid: 18ba4b09a83fc37438dacc5b4ae3a988, type: 2}
   mainLevels:
   - title: Grow a healthy leaf!
@@ -102,16 +117,16 @@ MonoBehaviour:
       columns: 3
       rows: 3
       goals:
-      - tier: 3
-        count: 1
+      - tier: 2
+        count: 2
       isTutorial: 0
     - objective: Finish the butterfly's leaf home.
       theme: 0
       columns: 3
       rows: 4
       goals:
-      - tier: 3
-        count: 2
+      - tier: 2
+        count: 4
       isTutorial: 0
   - title: Feed the hungry caterpillar!
     theme: 1
@@ -129,16 +144,16 @@ MonoBehaviour:
       columns: 3
       rows: 4
       goals:
-      - tier: 3
-        count: 1
+      - tier: 2
+        count: 2
       isTutorial: 0
     - objective: Give it a big final meal.
       theme: 1
       columns: 4
       rows: 4
       goals:
-      - tier: 4
-        count: 1
+      - tier: 2
+        count: 4
       isTutorial: 0
   - title: Build a strong branch!
     theme: 2
@@ -156,16 +171,16 @@ MonoBehaviour:
       columns: 4
       rows: 4
       goals:
-      - tier: 3
-        count: 1
+      - tier: 2
+        count: 2
       isTutorial: 0
     - objective: Build a leafy hanging place.
       theme: 2
       columns: 4
       rows: 4
       goals:
-      - tier: 4
-        count: 1
+      - tier: 2
+        count: 4
       isTutorial: 0
   - title: Grow nectar-rich flowers!
     theme: 3
@@ -183,14 +198,14 @@ MonoBehaviour:
       columns: 4
       rows: 4
       goals:
-      - tier: 3
-        count: 1
+      - tier: 2
+        count: 2
       isTutorial: 0
     - objective: Make the flowers nectar-rich.
       theme: 3
       columns: 4
       rows: 4
       goals:
-      - tier: 4
-        count: 1
+      - tier: 2
+        count: 4
       isTutorial: 0

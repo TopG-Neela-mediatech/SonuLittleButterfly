@@ -47,6 +47,8 @@ namespace tmkoc.butterfly
         [Tooltip("Placeholder: one sprite per tier. Leave empty to use the fallback sprite tinted with 'tint'.")]
         public Sprite[] tierSprites = new Sprite[4];
         public Color tint = Color.white;
+        [Tooltip("Wrong items that fill the rest of the grid (they never merge). A random one pops into every cell a merge frees up.")]
+        public Sprite[] distractorSprites;
         [Tooltip("Story shown after this stage is won, before the next main level (or at the very end for the last stage).")]
         public StoryData stageEndStory;
     }

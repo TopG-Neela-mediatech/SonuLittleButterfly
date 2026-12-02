@@ -29,7 +29,14 @@ namespace tmkoc.butterfly
             if (icon == null) icon = transform.Find("Icon")?.GetComponent<Image>();
             if (nameLabel == null) nameLabel = transform.Find("Name")?.GetComponent<TextMeshProUGUI>();
             if (tierLabel == null) tierLabel = transform.Find("Tier")?.GetComponent<TextMeshProUGUI>();
+            if (tierBadge == null) tierBadge = transform.Find("TierBadge")?.gameObject;
         }
+
+        [Tooltip("Number badge on the item. Always hidden: players match items by their picture, not a number.")]
+        [SerializeField] private GameObject tierBadge;
+
+        /// <summary>Negative tiers are wrong items (index into theme.distractorSprites): they fill the grid and never merge.</summary>
+        public bool IsDistractor => Tier < 0;
 
         public void Bind(MergeBoard owner, int cellIndex, int tier, ThemeData theme, Sprite fallbackSprite)
         {
@@ -44,12 +51,17 @@ namespace tmkoc.butterfly
         {
             Tier = tier;
             Sprite sprite = null;
-            if (theme != null && theme.tierSprites != null && tier - 1 < theme.tierSprites.Length) sprite = theme.tierSprites[tier - 1];
+            if (tier < 0)
+            {
+                int d = -tier - 1;
+                if (theme != null && theme.distractorSprites != null && d < theme.distractorSprites.Length) sprite = theme.distractorSprites[d];
+            }
+            else if (theme != null && theme.tierSprites != null && tier - 1 < theme.tierSprites.Length) sprite = theme.tierSprites[tier - 1];
             bool placeholder = sprite == null;
             if (icon != null)
             {
                 icon.sprite = placeholder ? fallbackSprite : sprite;
-                icon.color = placeholder && theme != null ? theme.tint : Color.white;
+                icon.color = placeholder && theme != null && tier > 0 ? theme.tint : placeholder ? Color.gray : Color.white;
                 icon.preserveAspect = true;
                 // Tier-based size so every tier reads differently even with placeholder art.
                 if (isSelected) { selectTween?.Kill(); selectTween = null; isSelected = false; }
@@ -57,10 +69,11 @@ namespace tmkoc.butterfly
             }
             if (nameLabel != null)
             {
-                string n = theme != null && theme.tierNames != null && tier - 1 < theme.tierNames.Length ? theme.tierNames[tier - 1] : "Tier " + tier;
+                string n = tier > 0 && theme != null && theme.tierNames != null && tier - 1 < theme.tierNames.Length ? theme.tierNames[tier - 1] : "";
                 nameLabel.text = n;
             }
-            if (tierLabel != null) tierLabel.text = tier.ToString();
+            if (tierLabel != null) tierLabel.text = "";
+            if (tierBadge != null) tierBadge.SetActive(false);
         }
 
         private bool isSelected;
@@ -80,7 +93,8 @@ namespace tmkoc.butterfly
                 selectTween = icon.rectTransform.DOScale(baseScale * 1.14f, 0.35f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine);
         }
 
-        private static float IconScale(int tier) => 0.66f + 0.11f * (tier - 1);
+        // the merged item reads bigger than the two that made it; wrong items sit in between
+        private static float IconScale(int tier) => tier < 0 ? 0.78f : 0.9f + 0.15f * (tier - 1);
 
         private void OnDisable() { selectTween?.Kill(); selectTween = null; isSelected = false; }
 

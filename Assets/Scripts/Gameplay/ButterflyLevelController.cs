@@ -231,14 +231,11 @@ namespace tmkoc.butterfly
 
         private void HandleMoved() => GameManager.Instance?.SoundManager?.PlaySFX(SoundManager.SfxType.Move);
 
-        private float lastWrongVoice = -100f;
         private void HandleInvalidMove()
         {
             GameManager.Instance?.SoundManager?.PlaySFX(SoundManager.SfxType.Wrong);
-            // the gentle "find two that match" hint, at most every few seconds so repeated taps don't spam it
-            if (Time.time - lastWrongVoice < 4f) return;
-            lastWrongVoice = Time.time;
-            GameManager.Instance?.SoundManager?.PlayWrongMove();
+            // the gentle "find two that match" hint: throttled in SoundManager (first mistake, then every few); the SFX plays every time
+            GameManager.Instance?.SoundManager?.PlayWrongMoveThrottled();
         }
 
         private void HandleMerged(int tier, int cell)
@@ -293,8 +290,10 @@ namespace tmkoc.butterfly
                 UiFx.Instance.Ring(target.position, 360f, new Color(1f, 0.95f, 0.6f, 0.85f));
             }
             GameManager.Instance?.SoundManager?.PlaySFX(SoundManager.SfxType.Deliver);
-            GameManager.Instance?.SoundManager?.PlayGoalDelivered();
             int totalLeft = 0; foreach (var kv in remaining) totalLeft += kv.Value;
+            // no "Keep going!" on the main level's very last goal: the garden narration starts 0.7s later and would cut it off
+            bool lastGoalOfMain = totalLeft == 0 && subIndex >= subCount - 1;
+            if (!lastGoalOfMain) GameManager.Instance?.SoundManager?.PlayGoalDeliveredThrottled();
             GameManager.Instance?.InvokeGoalDelivered(tier, totalLeft);
 
             if (totalLeft == 0)

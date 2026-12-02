@@ -67,6 +67,14 @@ namespace tmkoc.butterfly
                 storyController.OnStoryFinished += OnStoryFinished;
                 storyController.gameObject.SetActive(false);
             }
+            // wait one frame so every other Start (e.g. TutorialController's OnLevelStart subscription) has run;
+            // otherwise a resumed save (level > 0) starts before the idle hint/voice is listening
+            StartCoroutine(BeginAfterFrame());
+        }
+
+        private IEnumerator BeginAfterFrame()
+        {
+            yield return null;
             if (currentLevelIndex == 0 && introStory != null)
                 PlayStory(introStory, i => GameManager.Instance.SoundManager?.PlayStorySlide(i) ?? -1f, StartLevel);
             else

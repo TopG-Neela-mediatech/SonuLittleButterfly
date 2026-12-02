@@ -54,6 +54,7 @@ namespace tmkoc.butterfly
 
         private void OnLevelStart()
         {
+            HideHand(); // the hand loop points at board cells; a new round / restart rebuilds (destroys) them
             levelActive = true;
             forced = levelController != null && levelController.CurrentLevel != null && levelController.CurrentLevel.isTutorial;
             if (forced) { StopIdleTimer(); idleRoutine = StartCoroutine(ShowAfterIntro()); } else RestartIdleTimer();

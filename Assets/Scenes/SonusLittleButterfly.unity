@@ -242,7 +242,9 @@ MonoBehaviour:
   spacing: 12
   padding: 38
   itemFill: 0.86
-  mergeRule: 0
+  mergeRule: 1
+  fillWithDistractors: 1
+  refillDelay: 0.25
   moveDuration: 0.18
   mergeFlyDuration: 0.14
   mergeRingColor: {r: 1, g: 0.92, b: 0.55, a: 0.9}
@@ -5082,19 +5084,20 @@ MonoBehaviour:
   dryLeafSprite: {fileID: 21300000, guid: d13f70700e905d541a7a0c9a93d01adf, type: 3}
   freshLeafSprite: {fileID: 21300000, guid: a402d63579de5e340aa54a9fbaa8d7e8, type: 3}
   dryLeafScale: 0.7
+  freshLeafTint: {r: 0.5, g: 0.76, b: 0.64, a: 1}
   sidePadding: 20
   branchStartX: 398
-  branchZoomBoost: 1.15
-  maxZoomIn: 1.4
+  branchZoomBoost: 1.35
+  maxZoomIn: 2.2
   layoutWidth: 1080
   bushHolder: {fileID: 629395430}
   bushZoomOutScale: 0.9
   bushTopMargin: 200
   bushPopOvershoot: 1.1
   branchFocusMargin: 20
-  branchHudClearance: 30
-  branchCreatureHeadroom: 70
-  branchBottomMargin: 30
+  branchHudClearance: 10
+  branchCreatureHeadroom: 30
+  branchBottomMargin: -60
   zoomInDuration: 3
   zoomSlideX: 0.35
   zoomStartScale: 0.85
@@ -5103,6 +5106,7 @@ MonoBehaviour:
   butterflyStageBackground: {fileID: 21300000, guid: b4d76caa7329e984e89d1d44d2ff1eb9, type: 3}
   flowerPopDuration: 0.55
   drinkTime: 0.6
+  nectarFlowersToDrink: 3
 --- !u!1 &496018295
 GameObject:
   m_ObjectHideFlags: 0
@@ -5784,7 +5788,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.6, g: 0.78, b: 0.66, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5868,6 +5872,7 @@ MonoBehaviour:
   nameLabel: {fileID: 496018297}
   tierLabel: {fileID: 1880627904}
   canvasGroup: {fileID: 562716870}
+  tierBadge: {fileID: 0}
 --- !u!225 &562716870
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -8649,6 +8654,7 @@ MonoBehaviour:
   nameLabel: {fileID: 759266300}
   tierLabel: {fileID: 1522530925}
   canvasGroup: {fileID: 875380849}
+  tierBadge: {fileID: 0}
 --- !u!225 &875380849
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -10303,6 +10309,7 @@ GameObject:
   - component: {fileID: 1199281434}
   - component: {fileID: 1199281433}
   - component: {fileID: 1199281432}
+  - component: {fileID: 1199281435}
   m_Layer: 0
   m_Name: Caterpillar
   m_TagString: Untagged
@@ -10392,6 +10399,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1199281430}
   m_CullTransparentMesh: 1
+--- !u!114 &1199281435
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1199281430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_EffectColor: {r: 0.08, g: 0.22, b: 0.05, a: 0.65}
+  m_EffectDistance: {x: 4, y: -4}
+  m_UseGraphicAlpha: 1
 --- !u!1 &1199369556
 GameObject:
   m_ObjectHideFlags: 0
@@ -10829,7 +10851,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.6, g: 0.78, b: 0.66, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -11221,7 +11243,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 0d0b7636e0137784584050468c902189, type: 3}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 0.5
   m_Pitch: 1
   Loop: 1
@@ -14496,12 +14518,37 @@ MonoBehaviour:
   - type: 1
     clip: {fileID: 8300000, guid: 9a12bffa22d46504aa7f36793e962949, type: 3}
     volume: 0.7
+  - type: 2
+    clip: {fileID: 8300000, guid: 96bbf34d7aee725449bb8a5f1a46bfbb, type: 3}
+    volume: 0.35
   - type: 3
     clip: {fileID: 8300000, guid: 8b3fb7508712c594dbdb100591547fc3, type: 3}
     volume: 0.7
+  - type: 3
+    clip: {fileID: 8300000, guid: caaf13f688ad98b4da37229722f9ab93, type: 3}
+    volume: 1
+  - type: 3
+    clip: {fileID: 8300000, guid: 8b2bae577e0a7b04399bdec3f1d25849, type: 3}
+    volume: 0.5
   - type: 4
     clip: {fileID: 8300000, guid: 68f8fa680d48d534aaf0c90a72530655, type: 3}
     volume: 0.7
+  - type: 4
+    clip: {fileID: 8300000, guid: 278e7efe7e73c6144aa0db0ba207837a, type: 3}
+    volume: 1
+  - type: 4
+    clip: {fileID: 8300000, guid: e0450b241f489834a98fabcbf7f51986, type: 3}
+    volume: 0.45
+  - type: 5
+    clip: {fileID: 8300000, guid: 2dcd5da12751d034bb710af85ad18450, type: 3}
+    volume: 0.6
+  - type: 6
+    clip: {fileID: 8300000, guid: 2d99c166c2da2b14f835eb0d6d418369, type: 3}
+    volume: 0.6
+  goalVoiceEvery: 3
+  goalVoiceCooldown: 12
+  wrongVoiceEvery: 3
+  wrongVoiceCooldown: 10
 --- !u!1 &1927801643
 GameObject:
   m_ObjectHideFlags: 0
