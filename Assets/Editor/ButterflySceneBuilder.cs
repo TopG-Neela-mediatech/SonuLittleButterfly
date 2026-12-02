@@ -336,11 +336,10 @@ public static class ButterflySceneBuilder
         SetField(finalPanel, "titleText", finalTitle); SetField(finalPanel, "rewardText", reward);
         finalImg.gameObject.SetActive(false);
 
-        // ---------------------------------------------------------------- WinLose prefab (EndPanelScript)
+        // ---------------------------------------------------------------- WinLose prefab
         var winLosePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WinLosePrefabPath);
         var winLose = (GameObject)PrefabUtility.InstantiatePrefab(winLosePrefab, mc);
-        var endPanel = GetOrAdd<EndPanelScript>(winLose);
-        SetField(endPanel, "winLosePanelFallbackPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(WinLoseCanvasPrefabPath));
+        // the popup itself is the shared WinLosePanelScript, spawned and called by LevelManager (no EndPanelScript)
         foreach (Transform c in winLose.transform) c.gameObject.SetActive(false);
 
         // ---------------------------------------------------------------- Story canvas (prefab instance, inactive)
@@ -384,9 +383,10 @@ public static class ButterflySceneBuilder
         var tut = GetOrAdd<TutorialController>(tutGo);
         SetField(tut, "hand", hand.rectTransform); SetField(tut, "handCanvasGroup", handCg); SetField(tut, "levelController", levelController);
 
-        SetField(gm, "levelManager", lm); SetField(gm, "soundManager", sm); SetField(gm, "endPanelScript", endPanel); SetField(gm, "tutorialController", tut);
+        SetField(gm, "levelManager", lm); SetField(gm, "soundManager", sm); SetField(gm, "tutorialController", tut);
         SetField(lm, "playSchoolBackButton", backButton.GetComponent<Button>()); SetField(lm, "database", db); SetField(lm, "levelController", levelController);
         SetField(lm, "storyController", storyController); SetField(lm, "introStory", AssetDatabase.LoadAssetAtPath<StoryData>(StoryFolder + "/Story_Intro.asset")); SetField(lm, "finalPanel", finalPanel);
+        SetField(lm, "winLosePanelFallbackPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(WinLoseCanvasPrefabPath));
 
         // sibling order: BGPanel, LevelMain, PlaySchoolBackButton (over the garden), FinalCelebrationPanel, WinLose
         bgPanel.transform.SetSiblingIndex(0); levelMain.SetSiblingIndex(1); backButton.transform.SetSiblingIndex(2); finalImg.transform.SetSiblingIndex(3); winLose.transform.SetSiblingIndex(4);

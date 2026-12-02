@@ -7,7 +7,6 @@ namespace tmkoc.butterfly
     {
         [SerializeField] private LevelManager levelManager;
         [SerializeField] private SoundManager soundManager;
-        [SerializeField] private EndPanelScript endPanelScript;
         [SerializeField] private TutorialController tutorialController;
         private static GameManager instance;
 
@@ -15,7 +14,6 @@ namespace tmkoc.butterfly
         public static GameManager Instance { get { return instance; } }
         public LevelManager LevelManager { get { return levelManager; } }
         public SoundManager SoundManager { get { return soundManager; } }
-        public EndPanelScript EndPanelScript { get { return endPanelScript; } }
         public TutorialController TutorialController { get { return tutorialController; } }
 
 

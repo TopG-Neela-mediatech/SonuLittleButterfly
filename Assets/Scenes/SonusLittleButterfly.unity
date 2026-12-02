@@ -357,17 +357,6 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 5129652925181254845, guid: 9a46c71c1b573444eb1c8b4e59cb4342, type: 3}
   m_PrefabInstance: {fileID: 88595169}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &88595171 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2982949185662218945, guid: 9a46c71c1b573444eb1c8b4e59cb4342, type: 3}
-  m_PrefabInstance: {fileID: 88595169}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 66b29fdc8e1cf114ab642fd25e836701, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &92909189
 GameObject:
   m_ObjectHideFlags: 0
@@ -9361,6 +9350,8 @@ MonoBehaviour:
   introStory: {fileID: 11400000, guid: c3852ef2ad4692d4a9417cd82b5cbe56, type: 2}
   finalPanel: {fileID: 972290200}
   winPanelDelay: 1
+  winLosePanelFallbackPrefab: {fileID: 1195928650251805598, guid: 613c40221eaca4344a2fe753117f94bf, type: 3}
+  autoContinueDelay: 3
 --- !u!1 &1017778375
 GameObject:
   m_ObjectHideFlags: 0
@@ -14595,7 +14586,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   levelManager: {fileID: 975830025}
   soundManager: {fileID: 1908903224}
-  endPanelScript: {fileID: 88595171}
   tutorialController: {fileID: 1678360142}
 --- !u!1 &1979629481
 GameObject:
